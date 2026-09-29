@@ -8,25 +8,25 @@
 {% endblock %}
 
 {% block page_badge %}
-    <span class="header-badge">Overview & Status</span>
+    <span class="header-badge">CO1 • CO2 • CO3 Active</span>
 {% endblock %}
 
 {% block content %}
 
 <!-- Hero Banner -->
 <div class="welcome-hero">
-    <h1>Placement Prediction Platform</h1>
+    <h1>Placement Prediction ML Platform</h1>
     <p>
-        End-to-end Machine Learning workspace for analyzing student academic data, preprocessing features, training predictive models, and forecasting campus placement success.
+        End-to-end Machine Learning workspace analyzing student academic records, enforcing strict data leakage safeguards, and training models from Baseline Logistic Regression to Random Forest Ensemble.
     </p>
     <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
         <a href="{{ url_for('data_loading') }}" class="btn btn-primary">
             <i class="fas fa-database"></i>
             <span>Inspect Dataset</span>
         </a>
-        <a href="#pipeline" class="btn btn-outline">
-            <i class="fas fa-project-diagram"></i>
-            <span>View ML Pipeline</span>
+        <a href="{{ url_for('evaluation_view') }}" class="btn btn-outline">
+            <i class="fas fa-award"></i>
+            <span>Model Leaderboard</span>
         </a>
     </div>
 </div>
@@ -46,9 +46,9 @@
 
     <div class="stat-card theme-purple">
         <div class="stat-info">
-            <span class="stat-label">Total Features</span>
-            <span class="stat-value">32</span>
-            <span class="stat-subtext">Academics, Skills & Scores</span>
+            <span class="stat-label">Predictive Features</span>
+            <span class="stat-value">27 Features</span>
+            <span class="stat-subtext">20 Numerical + 7 Categorical (49 Encoded)</span>
         </div>
         <div class="stat-icon-wrapper">
             <i class="fas fa-table-columns"></i>
@@ -57,9 +57,9 @@
 
     <div class="stat-card theme-emerald">
         <div class="stat-info">
-            <span class="stat-label">Pipeline Status</span>
-            <span class="stat-value">Ready</span>
-            <span class="stat-subtext">Data Loading Stage Active</span>
+            <span class="stat-label">Top Model Accuracy</span>
+            <span class="stat-value">92.02%</span>
+            <span class="stat-subtext">ROC-AUC: 0.9793 • F1: 0.9402</span>
         </div>
         <div class="stat-icon-wrapper">
             <i class="fas fa-circle-check"></i>
@@ -68,23 +68,79 @@
 
     <div class="stat-card theme-amber">
         <div class="stat-info">
-            <span class="stat-label">Target Variable</span>
-            <span class="stat-value">PlacementStatus</span>
-            <span class="stat-subtext">Binary Classification & Salary</span>
+            <span class="stat-label">Leakage Safe Status</span>
+            <span class="stat-value">4 Excluded</span>
+            <span class="stat-subtext">Salary, StudentID, CGPA_Tier, IsAnomaly</span>
         </div>
         <div class="stat-icon-wrapper">
-            <i class="fas fa-bullseye"></i>
+            <i class="fas fa-shield-halved"></i>
         </div>
     </div>
 </div>
 
-<!-- ML Pipeline Architecture Flow -->
+<!-- ML Lifecycle Visual Flow -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-arrows-split-up-and-left card-icon"></i>
+            <h3>Machine Learning Lifecycle Architecture</h3>
+        </div>
+        <span class="header-badge">Strict Leak-Free Pipeline</span>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding: 1rem 0;">
+            <div style="text-align: center; flex: 1; min-width: 130px; padding: 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 1.25rem; color: var(--primary-600); margin-bottom: 0.35rem;"><i class="fas fa-database"></i></div>
+                <div style="font-weight: 700; font-size: 0.88rem;">1. Raw Data</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">50k Samples</div>
+            </div>
+            <div style="color: var(--text-muted); font-size: 1.1rem;"><i class="fas fa-arrow-right"></i></div>
+
+            <div style="text-align: center; flex: 1; min-width: 130px; padding: 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 1.25rem; color: var(--accent-emerald); margin-bottom: 0.35rem;"><i class="fas fa-chart-pie"></i></div>
+                <div style="font-weight: 700; font-size: 0.88rem;">2. EDA</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Distributions & Skew</div>
+            </div>
+            <div style="color: var(--text-muted); font-size: 1.1rem;"><i class="fas fa-arrow-right"></i></div>
+
+            <div style="text-align: center; flex: 1; min-width: 130px; padding: 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 1.25rem; color: var(--accent-amber); margin-bottom: 0.35rem;"><i class="fas fa-scissors"></i></div>
+                <div style="font-weight: 700; font-size: 0.88rem;">3. Stratified Split</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Train (60) / Val / Test</div>
+            </div>
+            <div style="color: var(--text-muted); font-size: 1.1rem;"><i class="fas fa-arrow-right"></i></div>
+
+            <div style="text-align: center; flex: 1; min-width: 130px; padding: 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 1.25rem; color: var(--accent-cyan); margin-bottom: 0.35rem;"><i class="fas fa-sliders"></i></div>
+                <div style="font-weight: 700; font-size: 0.88rem;">4. Pipeline Fit</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Impute & Encode (Train Only)</div>
+            </div>
+            <div style="color: var(--text-muted); font-size: 1.1rem;"><i class="fas fa-arrow-right"></i></div>
+
+            <div style="text-align: center; flex: 1; min-width: 130px; padding: 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 1.25rem; color: var(--accent-purple); margin-bottom: 0.35rem;"><i class="fas fa-brain"></i></div>
+                <div style="font-weight: 700; font-size: 0.88rem;">5. Model Training</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">LR • Regularization • DT • RF</div>
+            </div>
+            <div style="color: var(--text-muted); font-size: 1.1rem;"><i class="fas fa-arrow-right"></i></div>
+
+            <div style="text-align: center; flex: 1; min-width: 130px; padding: 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+                <div style="font-size: 1.25rem; color: var(--accent-emerald); margin-bottom: 0.35rem;"><i class="fas fa-award"></i></div>
+                <div style="font-weight: 700; font-size: 0.88rem;">6. Evaluation</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Test Partition & OOB</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ML Pipeline Modules Grid -->
 <div class="card" id="pipeline">
     <div class="card-header">
         <div class="card-header-title">
             <i class="fas fa-diagram-project card-icon"></i>
-            <h3>ML Pipeline Roadmap</h3>
+            <h3>Active Project Scope Modules</h3>
         </div>
+        <span class="header-badge">CO1, CO2 & CO3 Fully Implemented</span>
     </div>
     <div class="card-body">
         <div class="pipeline-grid">
@@ -96,11 +152,11 @@
                         <div class="pipeline-icon">
                             <i class="fas fa-database"></i>
                         </div>
-                        <span class="pipeline-step-badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc;">Step 01</span>
+                        <span class="pipeline-step-badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc;">CO1 • 01</span>
                     </div>
-                    <div class="pipeline-title">1. Data Loading</div>
+                    <div class="pipeline-title">1. Data Ingestion & Audit</div>
                     <p class="pipeline-desc">
-                        Ingest dataset, check dimensionality, column schemas, null values, and duplicate records.
+                        Ingest 50k rows, inspect schema data types, missing value percentages, and zero duplicate validation.
                     </p>
                 </div>
                 <a href="{{ url_for('data_loading') }}" class="btn btn-primary" style="width: 100%;">
@@ -116,11 +172,11 @@
                         <div class="pipeline-icon" style="color: var(--accent-emerald); background: rgba(16, 185, 129, 0.15);">
                             <i class="fas fa-chart-pie"></i>
                         </div>
-                        <span class="pipeline-step-badge" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7;">Step 02</span>
+                        <span class="pipeline-step-badge" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7;">CO1 • 02</span>
                     </div>
                     <div class="pipeline-title">2. Exploratory Data Analysis</div>
                     <p class="pipeline-desc">
-                        Analyze class balance, academic distributions, skills correlations, and descriptive statistics.
+                        Interactive Plotly histograms, correlation matrices, box plots, violin curves, and class balance checks.
                     </p>
                 </div>
                 <a href="{{ url_for('eda') }}" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #059669, #10b981);">
@@ -129,42 +185,84 @@
                 </a>
             </div>
 
-            <!-- Step 3: Preprocessing -->
-            <div class="pipeline-card">
+            <!-- Step 3: Preprocessing & Leakage -->
+            <div class="pipeline-card" style="border-color: rgba(245, 158, 11, 0.4);">
                 <div>
                     <div class="pipeline-card-top">
                         <div class="pipeline-icon" style="color: var(--accent-amber); background: rgba(245, 158, 11, 0.15);">
                             <i class="fas fa-sliders-h"></i>
                         </div>
-                        <span class="pipeline-step-badge">Step 03</span>
+                        <span class="pipeline-step-badge" style="background: rgba(245, 158, 11, 0.2); color: #fcd34d;">CO1/CO2 • 03</span>
                     </div>
-                    <div class="pipeline-title">3. Preprocessing</div>
+                    <div class="pipeline-title">3. Preprocessing & Leakage</div>
                     <p class="pipeline-desc">
-                        Handle missing values, encode categorical variables (One-Hot / Label), and scale numerical features.
+                        Document leakage exclusions (Salary, CGPA_Tier), imputation rules, one-hot encoding, and scaling pipelines.
                     </p>
                 </div>
-                <button class="btn btn-outline" style="width: 100%; opacity: 0.6; cursor: not-allowed;" disabled>
-                    <span>Coming Soon</span>
-                </button>
+                <a href="{{ url_for('preprocessing_view') }}" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #d97706, #f59e0b);">
+                    <span>View Pipelines</span>
+                    <i class="fas fa-arrow-right"></i>
+                </a>
             </div>
 
-            <!-- Step 4: Model Training -->
-            <div class="pipeline-card">
+            <!-- Step 4: Logistic & Regularization -->
+            <div class="pipeline-card" style="border-color: rgba(139, 92, 246, 0.4);">
                 <div>
                     <div class="pipeline-card-top">
                         <div class="pipeline-icon" style="color: var(--accent-purple); background: rgba(139, 92, 246, 0.15);">
-                            <i class="fas fa-brain"></i>
+                            <i class="fas fa-chart-line"></i>
                         </div>
-                        <span class="pipeline-step-badge">Step 04</span>
+                        <span class="pipeline-step-badge" style="background: rgba(139, 92, 246, 0.2); color: #c4b5fd;">CO2 • 04</span>
                     </div>
-                    <div class="pipeline-title">4. Model Training</div>
+                    <div class="pipeline-title">4. Logistic & Regularization</div>
                     <p class="pipeline-desc">
-                        Train Random Forest, XGBoost, and Logistic Regression models with cross-validation & evaluation metrics.
+                        Train Baseline Logistic Regression, Ridge (L2), Lasso (L1 feature sparsity), and Elastic Net across C sweeps.
                     </p>
                 </div>
-                <button class="btn btn-outline" style="width: 100%; opacity: 0.6; cursor: not-allowed;" disabled>
-                    <span>Coming Soon</span>
-                </button>
+                <a href="{{ url_for('logistic_regression_view') }}" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #7c3aed, #8b5cf6);">
+                    <span>Explore Models</span>
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <!-- Step 5: Decision Tree -->
+            <div class="pipeline-card" style="border-color: rgba(8, 145, 178, 0.4);">
+                <div>
+                    <div class="pipeline-card-top">
+                        <div class="pipeline-icon" style="color: var(--accent-cyan); background: rgba(8, 145, 178, 0.15);">
+                            <i class="fas fa-sitemap"></i>
+                        </div>
+                        <span class="pipeline-step-badge" style="background: rgba(8, 145, 178, 0.2); color: #67e8f9;">CO3 • 05</span>
+                    </div>
+                    <div class="pipeline-title">5. Decision Tree Experiments</div>
+                    <p class="pipeline-desc">
+                        Gini vs Entropy, tree depth sweep (1-15) underfitting/overfitting demonstration, and Cost-Complexity Pruning.
+                    </p>
+                </div>
+                <a href="{{ url_for('decision_tree_view') }}" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #0891b2, #06b6d4);">
+                    <span>Tree Analytics</span>
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <!-- Step 6: Random Forest -->
+            <div class="pipeline-card" style="border-color: rgba(16, 185, 129, 0.6); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.15);">
+                <div>
+                    <div class="pipeline-card-top">
+                        <div class="pipeline-icon" style="color: var(--accent-emerald); background: rgba(16, 185, 129, 0.2);">
+                            <i class="fas fa-tree"></i>
+                        </div>
+                        <span class="pipeline-step-badge" style="background: #059669; color: white;">CO3 • Current Final</span>
+                    </div>
+                    <div class="pipeline-title">6. Random Forest Ensemble</div>
+                    <p class="pipeline-desc">
+                        Bagging, bootstrap sampling, Out-of-Bag (OOB) convergence curve, max_features tuning, and Permutation Importance.
+                    </p>
+                </div>
+                <a href="{{ url_for('random_forest_view') }}" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #059669, #10b981);">
+                    <span>Random Forest Suite</span>
+                    <i class="fas fa-arrow-right"></i>
+                </a>
             </div>
 
         </div>

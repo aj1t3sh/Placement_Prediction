@@ -1,13 +1,29 @@
 # Virtual environment
 .venv/
 venv/
+ENV/
+env/
 
-# Python cache
+# Python cache & artifacts
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
 
-# PyCharm
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# IDE & Editor settings
 .idea/
+.vscode/
+*.swp
+*.swo
 
 # macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*

@@ -1005,3 +1005,178 @@ a {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   ENHANCED UI COMPONENTS: TABS, MATRICES, CODE, LEADERBOARDS
+   ========================================================================== */
+
+/* Tabs Navigation */
+.tabs-nav {
+    display: flex;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+}
+
+.tab-btn {
+    padding: 0.65rem 1.25rem;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: var(--transition-fast);
+    white-space: nowrap;
+}
+
+.tab-btn:hover {
+    color: var(--primary-600);
+    background: rgba(99, 102, 241, 0.05);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.tab-btn.active {
+    color: var(--primary-600);
+    border-bottom-color: var(--primary-600);
+    background: rgba(99, 102, 241, 0.08);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.tab-content {
+    display: none;
+    animation: fadeIn 0.25s ease-in-out;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Confusion Matrix Display */
+.confusion-matrix-grid {
+    display: grid;
+    grid-template-columns: 120px 1fr 1fr;
+    gap: 0.5rem;
+    align-items: center;
+    text-align: center;
+    margin: 1rem 0;
+    max-width: 520px;
+}
+
+.cm-cell {
+    padding: 1.25rem 1rem;
+    border-radius: var(--radius-md);
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border: 1px solid var(--border-subtle);
+}
+
+.cm-tn {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.cm-tp {
+    background: #e0e7ff;
+    border-color: #c7d2fe;
+    color: #3730a3;
+}
+
+.cm-fp {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: #9f1239;
+}
+
+.cm-fn {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.cm-val {
+    font-size: 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.cm-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-top: 0.25rem;
+    letter-spacing: 0.05em;
+}
+
+/* Badge Enhancements */
+.badge-phase {
+    background: rgba(16, 185, 129, 0.15);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-full);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-left: auto;
+}
+
+.badge-leakage {
+    background: #fff1f2;
+    color: #e11d48;
+    border: 1px solid #fecdd3;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.badge-clean {
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* Metric Pill */
+.metric-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-full);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.metric-pill-emerald {
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.metric-pill-indigo {
+    background: #eef2ff;
+    color: #4338ca;
+}
+
+.metric-pill-amber {
+    background: #fffbeb;
+    color: #92400e;
+}
+

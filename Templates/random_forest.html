@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Random Forest Ensemble & OOB Analytics | Placement Prediction{% endblock %}
+
+{% block page_title %}
+    <i class="fas fa-tree" style="color: var(--primary-500);"></i>
+    <span>Random Forest Ensemble & OOB Analytics</span>
+{% endblock %}
+
+{% block page_badge %}
+    <span class="header-badge" style="background: #059669; color: white;">CO3 • Final Milestone Model</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Plotly for interactive charts -->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<!-- Ensemble Architecture Summary Card -->
+<div class="card" style="margin-bottom: 1.5rem; background: var(--bg-surface-elevated);">
+    <div class="card-body">
+        <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem; color: var(--accent-emerald);">
+            <i class="fas fa-cubes-stacked"></i> Random Forest Ensemble Architecture & Mechanics
+        </h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+            <div style="padding: 0.85rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--primary-600); display: block; margin-bottom: 0.25rem;">1. Bootstrap Sampling (Bagging)</strong>
+                Samples $N$ observations with replacement for each tree. Each tree trains on ~63.2% unique data; remaining ~36.8% form the Out-of-Bag (OOB) set.
+            </div>
+            <div style="padding: 0.85rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-emerald); display: block; margin-bottom: 0.25rem;">2. Feature Subsampling</strong>
+                At each split, selects a random subset of features ($m = \sqrt{p} \approx 7$). Decorrelates trees so strong features don't dominate every split.
+            </div>
+            <div style="padding: 0.85rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-purple); display: block; margin-bottom: 0.25rem;">3. Out-of-Bag (OOB) Score</strong>
+                Internal cross-validation metric where each sample is predicted using only the ensemble trees that did not observe it during bootstrap training.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Primary Metrics Grid -->
+<div class="stats-grid">
+    <div class="stat-card theme-emerald">
+        <div class="stat-info">
+            <span class="stat-label">Out-of-Bag (OOB) Score</span>
+            <span class="stat-value">{{ (rf_results.metrics.oob_score * 100)|round(2) }}%</span>
+            <span class="stat-subtext">Zero-Leakage Internal CV Estimate</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-shield-halved"></i>
+        </div>
+    </div>
+
+    <div class="stat-card theme-indigo">
+        <div class="stat-info">
+            <span class="stat-label">Held-out Test Accuracy</span>
+            <span class="stat-value">{{ (rf_results.metrics.test_accuracy * 100)|round(2) }}%</span>
+            <span class="stat-subtext">Validation Acc: {{ (rf_results.metrics.validation_accuracy * 100)|round(2) }}%</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-bullseye"></i>
+        </div>
+    </div>
+
+    <div class="stat-card theme-purple">
+        <div class="stat-info">
+            <span class="stat-label">ROC - AUC Score</span>
+            <span class="stat-value">{{ rf_results.metrics.roc_auc }}</span>
+            <span class="stat-subtext">Area Under Receiver Curve</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-chart-area"></i>
+        </div>
+    </div>
+
+    <div class="stat-card theme-amber">
+        <div class="stat-info">
+            <span class="stat-label">F1 - Score (Balanced)</span>
+            <span class="stat-value">{{ rf_results.metrics.f1_score }}</span>
+            <span class="stat-subtext">Precision: {{ rf_results.metrics.precision }} • Recall: {{ rf_results.metrics.recall }}</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-scale-balanced"></i>
+        </div>
+    </div>
+</div>
+
+<!-- OOB Convergence Curve Card -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-chart-line card-icon"></i>
+            <h3>Ensemble OOB & Validation Accuracy Convergence</h3>
+        </div>
+        <span class="header-badge">Number of Trees Sweep (10 to 200)</span>
+    </div>
+    <div class="card-body">
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1rem;">
+            As the number of trees ($n\_estimators$) increases, the Out-of-Bag (OOB) accuracy converges steadily toward the held-out validation accuracy, proving that OOB serves as a mathematically sound proxy for cross-validation without requiring multiple retraining folds.
+        </p>
+        <div id="oobSweepDiv" style="height: 360px;"></div>
+    </div>
+</div>
+
+<!-- Permutation Importance & Subsampling Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    
+    <!-- Permutation Importance Chart -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-shuffle card-icon"></i>
+                <h3>Permutation Feature Importance (Held-Out Test Set)</h3>
+            </div>
+            <span class="header-badge">Mean Accuracy Drop</span>
+        </div>
+        <div class="card-body">
+            <div id="permImportanceDiv" style="height: 360px;"></div>
+        </div>
+    </div>
+
+    <!-- Feature Subsampling (max_features) Table -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-filter card-icon"></i>
+                <h3>Feature Subsampling Comparison (<code>max_features</code>)</h3>
+            </div>
+            <span class="header-badge">100 Trees Benchmark</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Subsampling Strategy</th>
+                            <th>Test Acc</th>
+                            <th>F1-Score</th>
+                            <th>ROC-AUC</th>
+                            <th>OOB Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rf_results.subsampling_results %}
+                        <tr>
+                            <td><strong>{{ row.setting }}</strong></td>
+                            <td><strong style="color: var(--accent-emerald);">{{ (row.test_accuracy * 100)|round(2) }}%</strong></td>
+                            <td>{{ row.f1_score }}</td>
+                            <td>{{ row.roc_auc }}</td>
+                            <td><span class="metric-pill metric-pill-indigo">{{ (row.oob_score * 100)|round(2) }}%</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem;">
+                <strong>Key Finding:</strong> <code>sqrt</code> ($\approx 7$ features) yields the best balance between individual tree strength and ensemble diversity, outperforming full-feature bagging (<code>None</code>).
+            </p>
+        </div>
+    </div>
+
+</div>
+
+<!-- Decision Tree vs Random Forest Benchmark Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-scale-balanced card-icon"></i>
+            <h3>Head-to-Head Benchmark: Decision Tree vs Random Forest</h3>
+        </div>
+        <span class="header-badge">Single Tree vs Ensemble</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Model Architecture</th>
+                        <th>Accuracy</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1-Score</th>
+                        <th>ROC-AUC</th>
+                        <th>OOB Score</th>
+                        <th>Variance Profile</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rf_results.dt_vs_rf_comparison %}
+                    <tr>
+                        <td><strong>{{ row.model }}</strong></td>
+                        <td><strong style="color: var(--accent-emerald);">{{ (row.accuracy * 100)|round(2) }}%</strong></td>
+                        <td>{{ row.precision }}</td>
+                        <td>{{ row.recall }}</td>
+                        <td>{{ row.f1_score }}</td>
+                        <td>{{ row.roc_auc }}</td>
+                        <td>
+                            {% if row.oob_score == 'N/A (No Bootstrap)' %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">{{ row.oob_score }}</span>
+                            {% else %}
+                                <span class="metric-pill metric-pill-emerald">{{ (row.oob_score * 100)|round(2) }}%</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge-clean">{{ row.variance }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// OOB Convergence Curve
+const oobData = {{ rf_results.oob_sweep|tojson }};
+Plotly.newPlot('oobSweepDiv', [{
+    x: oobData.map(d => d.n_estimators),
+    y: oobData.map(d => d.oob_accuracy),
+    mode: 'lines+markers',
+    name: 'OOB Accuracy',
+    line: { color: '#059669', width: 3 }
+}, {
+    x: oobData.map(d => d.n_estimators),
+    y: oobData.map(d => d.val_accuracy),
+    mode: 'lines+markers',
+    name: 'Validation Accuracy',
+    line: { color: '#6366f1', width: 2.5 }
+}, {
+    x: oobData.map(d => d.n_estimators),
+    y: oobData.map(d => d.test_accuracy),
+    mode: 'lines',
+    name: 'Held-out Test Accuracy',
+    line: { color: '#d97706', dash: 'dot', width: 2 }
+}], {
+    margin: { t: 20, r: 20, l: 50, b: 45 },
+    xaxis: { title: 'Number of Trees in Forest (n_estimators)' },
+    yaxis: { title: 'Accuracy Score', range: [0.88, 0.94] },
+    legend: { x: 0.65, y: 0.2 }
+}, { responsive: true, displayModeBar: false });
+
+// Permutation Importance Horizontal Bar Chart
+const permData = {{ rf_results.permutation_importance|tojson }}.slice(0, 10).reverse();
+Plotly.newPlot('permImportanceDiv', [{
+    type: 'bar',
+    orientation: 'h',
+    x: permData.map(d => d.importance_mean),
+    y: permData.map(d => d.feature),
+    error_x: {
+        type: 'data',
+        array: permData.map(d => d.importance_std),
+        visible: true,
+        color: '#475569'
+    },
+    marker: {
+        color: '#4f46e5'
+    }
+}], {
+    margin: { t: 20, r: 20, l: 140, b: 45 },
+    xaxis: { title: 'Mean Decrease in Accuracy on Test Set' },
+    yaxis: { automargin: true }
+}, { responsive: true, displayModeBar: false });
+</script>
+
+{% endblock %}

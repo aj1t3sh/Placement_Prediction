@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Decision Tree Experiments | Placement Prediction{% endblock %}
+
+{% block page_title %}
+    <i class="fas fa-sitemap" style="color: var(--primary-500);"></i>
+    <span>Decision Tree Analytics & Pruning</span>
+{% endblock %}
+
+{% block page_badge %}
+    <span class="header-badge">CO3 • Non-Linear Splitting Suite</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Plotly for interactive charts -->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<!-- Theory Cards: Impurity & Information Gain -->
+<div class="card" style="margin-bottom: 1.5rem; background: var(--bg-surface-elevated);">
+    <div class="card-body">
+        <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem; color: var(--primary-700);">
+            <i class="fas fa-microscope"></i> Splitting Criteria: Gini Impurity vs Entropy & Information Gain
+        </h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+            <div style="padding: 0.85rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--primary-600); display: block; margin-bottom: 0.25rem;">Gini Impurity (CART)</strong>
+                $G = 1 - \sum_{i=1}^C p_i^2$. Measures the probability of misclassifying a randomly chosen element. Lower impurity means higher node purity.
+            </div>
+            <div style="padding: 0.85rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-emerald); display: block; margin-bottom: 0.25rem;">Entropy & Information Gain (ID3/C4.5)</strong>
+                $H = -\sum p_i \log_2(p_i)$. Information Gain $= H(\text{Parent}) - \sum \frac{N_j}{N} H(\text{Child}_j)$. Evaluates bits of uncertainty removed.
+            </div>
+            <div style="padding: 0.85rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong style="color: var(--accent-amber); display: block; margin-bottom: 0.25rem;">Cost-Complexity Pruning (CCP)</strong>
+                Cost function: $R_\alpha(T) = R(T) + \alpha |T|$. Penalizes tree leaf count $|T|$ to prune weak branches without losing generalizability.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Criteria Comparison (Gini vs Entropy) -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-scale-unbalanced card-icon"></i>
+            <h3>Full-Tree Criteria Benchmark (Gini vs Entropy)</h3>
+        </div>
+        <span class="header-badge">Baseline Unconstrained Splits</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Criterion</th>
+                        <th>Train Accuracy</th>
+                        <th>Validation Accuracy</th>
+                        <th>Held-Out Test Accuracy</th>
+                        <th>Test ROC-AUC</th>
+                        <th>Max Tree Depth</th>
+                        <th>Leaf Nodes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for crit_key, crit_val in dt_results.criteria_comparison.items() %}
+                    <tr>
+                        <td><strong>{{ crit_val.criterion }} Impurity</strong></td>
+                        <td><span class="metric-pill metric-pill-indigo">{{ (crit_val.train_accuracy * 100)|round(2) }}%</span></td>
+                        <td>{{ (crit_val.val_accuracy * 100)|round(2) }}%</td>
+                        <td><strong style="color: var(--accent-emerald);">{{ (crit_val.test_accuracy * 100)|round(2) }}%</strong></td>
+                        <td>{{ crit_val.test_auc }}</td>
+                        <td>{{ crit_val.depth }}</td>
+                        <td>{{ crit_val.leaves }} leaves</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Tree Depth Overfitting Experiment -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-chart-area card-icon"></i>
+            <h3>Tree Depth Sweep: Underfitting vs Generalization vs Overfitting</h3>
+        </div>
+        <span class="header-badge" style="background: #ecfdf5; color: #059669;">Optimal Depth = {{ dt_results.optimal_depth }}</span>
+    </div>
+    <div class="card-body">
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1rem;">
+            Varying <code>max_depth</code> from 1 to 15 clearly displays the classical bias-variance tradeoff: low depths underfit due to high bias, intermediate depths generalize optimally, and excessive depths overfit training noise.
+        </p>
+        <div id="depthSweepDiv" style="height: 380px;"></div>
+    </div>
+</div>
+
+<!-- CCP Pruning and Comparison Table Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    
+    <!-- Cost-Complexity Pruning Plot -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-scissors card-icon"></i>
+                <h3>Cost-Complexity Pruning Path ($\alpha$ Sweep)</h3>
+            </div>
+            <span class="header-badge">Best $\alpha$ = {{ dt_results.best_alpha }}</span>
+        </div>
+        <div class="card-body">
+            <div id="pruningDiv" style="height: 340px;"></div>
+        </div>
+    </div>
+
+    <!-- Top Feature Importances (Gini MDI) -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-ranking-star card-icon"></i>
+                <h3>Decision Tree Feature Importance (Gini Impurity Reduction)</h3>
+            </div>
+            <span class="header-badge">Top 8 Splits</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Feature Name</th>
+                            <th>Relative Importance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in dt_results.top_features[:8] %}
+                        <tr>
+                            <td><strong>{{ f.feature }}</strong></td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <div style="flex: 1; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
+                                        <div style="width: {{ (f.importance * 100)|round(1) }}%; height: 100%; background: var(--primary-600);"></div>
+                                    </div>
+                                    <span style="font-family: monospace; font-size: 0.82rem;">{{ (f.importance * 100)|round(1) }}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Final Decision Tree Models Benchmark Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-table card-icon"></i>
+            <h3>Decision Tree Variants Benchmark (Held-Out Test Set)</h3>
+        </div>
+        <span class="header-badge">Unconstrained vs Depth-Tuned vs Pruned</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Model Variant</th>
+                        <th>Train Accuracy</th>
+                        <th>Test Accuracy</th>
+                        <th>F1-Score</th>
+                        <th>ROC-AUC</th>
+                        <th>Depth</th>
+                        <th>Leaves</th>
+                        <th>Generalization Phase</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in dt_results.comparison_table %}
+                    <tr>
+                        <td><strong>{{ row.model }}</strong></td>
+                        <td>{{ (row.train_accuracy * 100)|round(2) }}%</td>
+                        <td><strong style="color: var(--accent-emerald);">{{ (row.test_accuracy * 100)|round(2) }}%</strong></td>
+                        <td>{{ row.f1_score }}</td>
+                        <td>{{ row.roc_auc }}</td>
+                        <td>{{ row.depth }}</td>
+                        <td>{{ row.leaves }}</td>
+                        <td>
+                            {% if row.status == 'Overfitted' %}
+                                <span class="badge-leakage">Overfitted (100% Train)</span>
+                            {% elif row.status == 'Optimal Generalization' %}
+                                <span class="badge-clean"><i class="fas fa-star"></i> Optimal Generalization</span>
+                            {% else %}
+                                <span class="metric-pill metric-pill-indigo">{{ row.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Tree Depth Sweep Chart
+const depthData = {{ dt_results.depth_sweep|tojson }};
+Plotly.newPlot('depthSweepDiv', [{
+    x: depthData.map(d => d.depth),
+    y: depthData.map(d => d.train_accuracy),
+    mode: 'lines+markers',
+    name: 'Training Accuracy',
+    line: { color: '#6366f1', width: 2.5 }
+}, {
+    x: depthData.map(d => d.depth),
+    y: depthData.map(d => d.val_accuracy),
+    mode: 'lines+markers',
+    name: 'Validation Accuracy',
+    line: { color: '#059669', width: 3 }
+}, {
+    x: depthData.map(d => d.depth),
+    y: depthData.map(d => d.test_accuracy),
+    mode: 'lines',
+    name: 'Held-out Test Accuracy',
+    line: { color: '#d97706', dash: 'dot', width: 2 }
+}], {
+    margin: { t: 20, r: 20, l: 50, b: 45 },
+    xaxis: { title: 'Tree Max Depth (max_depth)' },
+    yaxis: { title: 'Classification Accuracy', range: [0.80, 1.02] },
+    legend: { x: 0.65, y: 0.2 }
+}, { responsive: true, displayModeBar: false });
+
+// Pruning Alpha Sweep Chart
+const pruneData = {{ dt_results.pruning_sweep|tojson }};
+Plotly.newPlot('pruningDiv', [{
+    x: pruneData.map(d => d.alpha),
+    y: pruneData.map(d => d.val_accuracy),
+    mode: 'lines+markers',
+    name: 'Validation Accuracy',
+    line: { color: '#7c3aed', width: 2.5 }
+}], {
+    margin: { t: 20, r: 20, l: 50, b: 45 },
+    xaxis: { title: 'Effective Alpha (ccp_alpha)' },
+    yaxis: { title: 'Validation Accuracy' },
+    legend: { x: 0.6, y: 0.15 }
+}, { responsive: true, displayModeBar: false });
+</script>
+
+{% endblock %}

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Model Evaluation & Leaderboard | Placement Prediction{% endblock %}
+
+{% block page_title %}
+    <i class="fas fa-award" style="color: var(--primary-500);"></i>
+    <span>Master Model Leaderboard & Evaluation</span>
+{% endblock %}
+
+{% block page_badge %}
+    <span class="header-badge">CO1 • CO2 • CO3 Multi-Model Benchmark</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Plotly for interactive charts -->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<!-- Leaderboard Card -->
+<div class="card" style="margin-bottom: 2rem; border-color: rgba(99, 102, 241, 0.4);">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-trophy card-icon" style="color: #f59e0b;"></i>
+            <h3>Master Placement Classification Leaderboard</h3>
+        </div>
+        <span class="header-badge">Ranked by Held-Out Test Accuracy</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">Rank</th>
+                        <th>Model Name</th>
+                        <th>Model Family</th>
+                        <th>Test Accuracy</th>
+                        <th>F1-Score</th>
+                        <th>ROC-AUC</th>
+                        <th>OOB Score</th>
+                        <th>Optimal Hyperparameters / Complexity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in eval_data.leaderboard %}
+                    <tr {% if loop.first %}style="background: rgba(99, 102, 241, 0.04);"{% endif %}>
+                        <td style="font-weight: 700; font-family: monospace;">
+                            {% if loop.index == 1 %}
+                                <i class="fas fa-crown" style="color: #f59e0b; margin-right: 0.25rem;"></i> #1
+                            {% else %}
+                                #{{ loop.index }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong style="color: #0f172a;">{{ row.model_name }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge-phase" style="background: var(--bg-surface-elevated); color: var(--text-secondary); border-color: var(--border-subtle);">
+                                {{ row.family }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong style="color: var(--accent-emerald); font-size: 0.95rem;">
+                                {{ (row.test_accuracy * 100)|round(2) }}%
+                            </strong>
+                        </td>
+                        <td>{{ row.f1_score }}</td>
+                        <td>{{ row.roc_auc }}</td>
+                        <td>
+                            {% if row.oob_score is number %}
+                                <span class="metric-pill metric-pill-emerald">{{ (row.oob_score * 100)|round(2) }}%</span>
+                            {% else %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">{{ row.oob_score }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                            {{ row.best_hyperparameters }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Multi-Model ROC Overlay & Insights -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    
+    <!-- Multi-Model ROC Curves -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-chart-line card-icon"></i>
+                <h3>ROC Curve Comparison (Test Partition)</h3>
+            </div>
+            <span class="header-badge">Logistic vs Random Forest</span>
+        </div>
+        <div class="card-body">
+            <div id="multiRocDiv" style="height: 350px;"></div>
+        </div>
+    </div>
+
+    <!-- Model Family Tradeoffs Summary -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-lightbulb card-icon"></i>
+                <h3>Architectural Trade-Offs & Analysis</h3>
+            </div>
+            <span class="header-badge">CO1-CO3 Synthesis</span>
+        </div>
+        <div class="card-body" style="font-size: 0.88rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 1rem;">
+            <div style="padding: 0.75rem 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-sm); border-left: 4px solid var(--primary-500);">
+                <strong style="color: var(--text-primary); display: block; margin-bottom: 0.25rem;">1. Linear vs Tree Ensembles:</strong>
+                Logistic Regression and regularized variants achieve top-tier performance (~92.0% accuracy, 0.979 ROC-AUC) because academic features exhibit strong monotonic relationships with placement.
+            </div>
+            <div style="padding: 0.75rem 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-sm); border-left: 4px solid var(--accent-emerald);">
+                <strong style="color: var(--text-primary); display: block; margin-bottom: 0.25rem;">2. Random Forest Variance Reduction:</strong>
+                Single Decision Tree achieves 90.50% test accuracy, while Random Forest boosts test accuracy to 91.67% and ROC-AUC to 0.9773 by averaging 200 decorrelated trees via bagging.
+            </div>
+            <div style="padding: 0.75rem 1rem; background: var(--bg-surface-elevated); border-radius: var(--radius-sm); border-left: 4px solid var(--accent-purple);">
+                <strong style="color: var(--text-primary); display: block; margin-bottom: 0.25rem;">3. Out-of-Bag (OOB) Verification:</strong>
+                Random Forest's 92.19% OOB accuracy closely mirrors its 92.07% validation accuracy, verifying that internal bootstrap sampling eliminates the need for expensive repeated cross-validation folds.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Serialized Model Artifacts -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-box-archive card-icon"></i>
+            <h3>Serialized Model Pipeline Artifacts (<code>models/</code>)</h3>
+        </div>
+        <span class="header-badge"><i class="fas fa-check-circle" style="color: var(--accent-emerald);"></i> Ready for Serving</span>
+    </div>
+    <div class="card-body">
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1rem;">
+            Complete pipelines (including Median Imputation, One-Hot Encoding, optional Standard Scaling, and the trained Estimator) are serialized together with <code>joblib</code>. This guarantees zero training-serving skew during deployment.
+        </p>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Artifact Name</th>
+                        <th>Filename</th>
+                        <th>Disk Size</th>
+                        <th>Pipeline Structure</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for art in eval_data.saved_artifacts %}
+                    <tr>
+                        <td><strong>{{ art.name }}</strong></td>
+                        <td><code style="font-family: 'JetBrains Mono', monospace; color: var(--primary-600);">{{ art.filename }}</code></td>
+                        <td><span class="metric-pill metric-pill-indigo">{{ art.size_kb }} KB</span></td>
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">{{ art.description }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Multi-model ROC Overlay
+const lrRoc = {{ eval_data.combined_roc.logistic_regression|tojson }};
+const rfRoc = {{ eval_data.combined_roc.random_forest|tojson }};
+
+Plotly.newPlot('multiRocDiv', [{
+    x: lrRoc.fpr,
+    y: lrRoc.tpr,
+    mode: 'lines',
+    name: `Logistic Regression (AUC = ${lrRoc.auc})`,
+    line: { color: '#6366f1', width: 2.5 }
+}, {
+    x: rfRoc.fpr,
+    y: rfRoc.tpr,
+    mode: 'lines',
+    name: `Random Forest (AUC = ${rfRoc.auc})`,
+    line: { color: '#059669', width: 2.5 }
+}, {
+    x: [0, 1],
+    y: [0, 1],
+    mode: 'lines',
+    name: 'Random Chance',
+    line: { color: '#94a3b8', dash: 'dash' }
+}], {
+    margin: { t: 20, r: 20, l: 45, b: 45 },
+    xaxis: { title: 'False Positive Rate' },
+    yaxis: { title: 'True Positive Rate' },
+    legend: { x: 0.5, y: 0.15 }
+}, { responsive: true, displayModeBar: false });
+</script>
+
+{% endblock %}

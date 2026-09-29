@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block title %}Logistic Regression & Regularization | Placement Prediction{% endblock %}
+
+{% block page_title %}
+    <i class="fas fa-chart-line" style="color: var(--primary-500);"></i>
+    <span>Logistic Regression & Regularization</span>
+{% endblock %}
+
+{% block page_badge %}
+    <span class="header-badge">CO2 • Linear Classification Suite</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Plotly for interactive charts -->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<!-- Navigation Tabs -->
+<div class="tabs-nav">
+    <button class="tab-btn active" onclick="switchTab('tab-baseline', this)">
+        <i class="fas fa-balance-scale"></i>
+        <span>1. Baseline Logistic Regression</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('tab-regularization', this)">
+        <i class="fas fa-filter"></i>
+        <span>2. Regularization Sweeps (Ridge, Lasso, Elastic Net)</span>
+    </button>
+</div>
+
+<!-- ========================================================= -->
+<!-- TAB 1: BASELINE LOGISTIC REGRESSION                       -->
+<!-- ========================================================= -->
+<div id="tab-baseline" class="tab-content active">
+
+    <!-- Key Metrics Grid -->
+    <div class="stats-grid">
+        <div class="stat-card theme-emerald">
+            <div class="stat-info">
+                <span class="stat-label">Test Accuracy</span>
+                <span class="stat-value">{{ (lr_results.metrics.test_accuracy * 100)|round(2) }}%</span>
+                <span class="stat-subtext">Validation Acc: {{ (lr_results.metrics.validation_accuracy * 100)|round(2) }}%</span>
+            </div>
+            <div class="stat-icon-wrapper">
+                <i class="fas fa-bullseye"></i>
+            </div>
+        </div>
+
+        <div class="stat-card theme-indigo">
+            <div class="stat-info">
+                <span class="stat-label">ROC - AUC Score</span>
+                <span class="stat-value">{{ lr_results.metrics.roc_auc }}</span>
+                <span class="stat-subtext">Area Under Receiver Curve</span>
+            </div>
+            <div class="stat-icon-wrapper">
+                <i class="fas fa-chart-area"></i>
+            </div>
+        </div>
+
+        <div class="stat-card theme-purple">
+            <div class="stat-info">
+                <span class="stat-label">F1 - Score (Balanced)</span>
+                <span class="stat-value">{{ lr_results.metrics.f1_score }}</span>
+                <span class="stat-subtext">Harmonic mean precision/recall</span>
+            </div>
+            <div class="stat-icon-wrapper">
+                <i class="fas fa-scale-balanced"></i>
+            </div>
+        </div>
+
+        <div class="stat-card theme-amber">
+            <div class="stat-info">
+                <span class="stat-label">Precision / Recall</span>
+                <span class="stat-value">{{ lr_results.metrics.precision }} / {{ lr_results.metrics.recall }}</span>
+                <span class="stat-subtext">Class 1 (Placed) Detection</span>
+            </div>
+            <div class="stat-icon-wrapper">
+                <i class="fas fa-check-double"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plots and Confusion Matrix -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        
+        <!-- ROC Curve Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-title">
+                    <i class="fas fa-wave-square card-icon"></i>
+                    <h3>ROC Curve (Held-out Test Data)</h3>
+                </div>
+                <span class="header-badge">AUC = {{ lr_results.metrics.roc_auc }}</span>
+            </div>
+            <div class="card-body">
+                <div id="lrRocDiv" style="height: 340px;"></div>
+            </div>
+        </div>
+
+        <!-- Confusion Matrix Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-title">
+                    <i class="fas fa-table-cells-large card-icon"></i>
+                    <h3>Test Confusion Matrix (N = 10,000)</h3>
+                </div>
+                <span class="header-badge">Stratified Test Set</span>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <div class="confusion-matrix-grid">
+                    <div></div>
+                    <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary);">Pred: Not Placed</div>
+                    <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary);">Pred: Placed</div>
+
+                    <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary); text-align: right; padding-right: 0.5rem;">Act: Not Placed</div>
+                    <div class="cm-cell cm-tn">
+                        <span class="cm-val">{{ "{:,}".format(lr_results.confusion_matrix.tn) }}</span>
+                        <span class="cm-label">True Negative</span>
+                    </div>
+                    <div class="cm-cell cm-fp">
+                        <span class="cm-val">{{ "{:,}".format(lr_results.confusion_matrix.fp) }}</span>
+                        <span class="cm-label">False Positive</span>
+                    </div>
+
+                    <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary); text-align: right; padding-right: 0.5rem;">Act: Placed</div>
+                    <div class="cm-cell cm-fn">
+                        <span class="cm-val">{{ "{:,}".format(lr_results.confusion_matrix.fn) }}</span>
+                        <span class="cm-label">False Negative</span>
+                    </div>
+                    <div class="cm-cell cm-tp">
+                        <span class="cm-val">{{ "{:,}".format(lr_results.confusion_matrix.tp) }}</span>
+                        <span class="cm-label">True Positive</span>
+                    </div>
+                </div>
+                <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.5rem; text-align: center;">
+                    True Positives: {{ lr_results.confusion_matrix.tp }} • True Negatives: {{ lr_results.confusion_matrix.tn }}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Feature Coefficients Influence Card -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-arrows-left-right-to-line card-icon"></i>
+                <h3>Logistic Regression Feature Weights (Log-Odds Impact)</h3>
+            </div>
+            <span class="header-badge">Top Feature Weights</span>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
+                
+                <!-- Positive Coefficients -->
+                <div>
+                    <h4 style="color: var(--accent-emerald); font-size: 0.95rem; margin-bottom: 0.75rem;">
+                        <i class="fas fa-plus-circle"></i> Top Positive Factors (Increases Placement Odds)
+                    </h4>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Feature Name</th>
+                                    <th>Coefficient ($w_i$)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in lr_results.coefficients.top_positive %}
+                                <tr>
+                                    <td><strong>{{ item.feature }}</strong></td>
+                                    <td><span class="metric-pill metric-pill-emerald">+{{ item.coefficient|round(4) }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Negative Coefficients -->
+                <div>
+                    <h4 style="color: var(--accent-rose); font-size: 0.95rem; margin-bottom: 0.75rem;">
+                        <i class="fas fa-minus-circle"></i> Top Negative Factors (Reduces Placement Odds)
+                    </h4>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Feature Name</th>
+                                    <th>Coefficient ($w_i$)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in lr_results.coefficients.top_negative %}
+                                <tr>
+                                    <td><strong>{{ item.feature }}</strong></td>
+                                    <td><span class="metric-pill" style="background: #fff1f2; color: #be123c;">{{ item.coefficient|round(4) }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ========================================================= -->
+<!-- TAB 2: REGULARIZATION EXPERIMENTS (RIDGE, LASSO, ELASTIC) -->
+<!-- ========================================================= -->
+<div id="tab-regularization" class="tab-content">
+
+    <!-- Regularization Concepts Banner -->
+    <div class="card" style="margin-bottom: 1.5rem; background: var(--bg-surface-elevated);">
+        <div class="card-body">
+            <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem; color: var(--primary-700);">
+                <i class="fas fa-book-open"></i> Regularization Techniques Comparison
+            </h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+                <div style="padding: 0.75rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                    <strong style="color: var(--primary-600); display: block; margin-bottom: 0.25rem;">Ridge (L2 Penalty)</strong>
+                    Adds $\lambda \sum w_j^2$ penalty. Shrinks weights smoothly toward zero, mitigating multicollinearity without removing features.
+                </div>
+                <div style="padding: 0.75rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                    <strong style="color: var(--accent-emerald); display: block; margin-bottom: 0.25rem;">Lasso (L1 Penalty)</strong>
+                    Adds $\lambda \sum |w_j|$ penalty. Drives non-informative coefficients exactly to zero, achieving automatic feature selection.
+                </div>
+                <div style="padding: 0.75rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                    <strong style="color: var(--accent-purple); display: block; margin-bottom: 0.25rem;">Elastic Net (L1 + L2)</strong>
+                    Convex combination $\alpha \text{L1} + (1-\alpha) \text{L2}$. Combines Lasso feature selection with Ridge group selection stability.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Regularization Champion Comparison Table -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-table-list card-icon"></i>
+                <h3>Regularization Methods Comparison (Held-Out Test Set)</h3>
+            </div>
+            <span class="header-badge">Tuned via Validation C-Sweep</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Model Architecture</th>
+                            <th>Best Hyperparameter ($C$)</th>
+                            <th>Test Accuracy</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>ROC-AUC</th>
+                            <th>Active Features</th>
+                            <th>Sparsity Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for name, info in reg_results.best_models_summary.items() %}
+                        <tr>
+                            <td><strong style="color: #0f172a;">{{ name }}</strong></td>
+                            <td><span class="metric-pill metric-pill-indigo">C = {{ info.best_c }}</span></td>
+                            <td><strong style="color: var(--accent-emerald);">{{ (info.test_accuracy * 100)|round(2) }}%</strong></td>
+                            <td>{{ info.precision }}</td>
+                            <td>{{ info.recall }}</td>
+                            <td>{{ info.f1_score }}</td>
+                            <td>{{ info.roc_auc }}</td>
+                            <td><span class="metric-pill metric-pill-emerald">{{ info.non_zero_features }} / {{ info.total_features }}</span></td>
+                            <td>
+                                {% if info.zeroed_features_count > 0 %}
+                                    <span class="badge-clean"><i class="fas fa-check"></i> {{ info.zeroed_features_count }} Features Pruned</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted); font-size: 0.8rem;">All features preserved</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Regularization Sweeps Plot -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-chart-line card-icon"></i>
+                <h3>Validation Accuracy vs Regularization Strength (C-Parameter)</h3>
+            </div>
+            <span class="header-badge">Logarithmic C Sweep</span>
+        </div>
+        <div class="card-body">
+            <div id="regSweepDiv" style="height: 380px;"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+    window.dispatchEvent(new Event('resize'));
+}
+
+// Render Baseline Logistic ROC
+const lrRoc = {{ lr_results.roc_curve|tojson }};
+Plotly.newPlot('lrRocDiv', [{
+    x: lrRoc.fpr,
+    y: lrRoc.tpr,
+    mode: 'lines',
+    name: `ROC (AUC = ${lrRoc.auc})`,
+    line: { color: '#6366f1', width: 3 }
+}, {
+    x: [0, 1],
+    y: [0, 1],
+    mode: 'lines',
+    name: 'Random Chance',
+    line: { color: '#94a3b8', dash: 'dash' }
+}], {
+    margin: { t: 20, r: 20, l: 45, b: 45 },
+    xaxis: { title: 'False Positive Rate' },
+    yaxis: { title: 'True Positive Rate' },
+    legend: { x: 0.6, y: 0.15 }
+}, { responsive: true, displayModeBar: false });
+
+// Render Regularization C-Sweep Curves
+const cValues = {{ reg_results.c_values|tojson }};
+const ridgeAcc = {{ reg_results.ridge_sweep|map(attribute='val_accuracy')|list|tojson }};
+const lassoAcc = {{ reg_results.lasso_sweep|map(attribute='val_accuracy')|list|tojson }};
+const elasticAcc = {{ reg_results.elastic_sweep|map(attribute='val_accuracy')|list|tojson }};
+
+Plotly.newPlot('regSweepDiv', [{
+    x: cValues,
+    y: ridgeAcc,
+    mode: 'lines+markers',
+    name: 'Ridge (L2)',
+    line: { color: '#4f46e5', width: 2.5 }
+}, {
+    x: cValues,
+    y: lassoAcc,
+    mode: 'lines+markers',
+    name: 'Lasso (L1 - Sparse)',
+    line: { color: '#059669', width: 2.5 }
+}, {
+    x: cValues,
+    y: elasticAcc,
+    mode: 'lines+markers',
+    name: 'Elastic Net (L1+L2)',
+    line: { color: '#7c3aed', width: 2.5 }
+}], {
+    margin: { t: 30, r: 30, l: 50, b: 50 },
+    xaxis: { title: 'Regularization Parameter C (log scale)', type: 'log' },
+    yaxis: { title: 'Validation Accuracy', range: [0.85, 0.95] },
+    legend: { x: 0.7, y: 0.15 }
+}, { responsive: true, displayModeBar: false });
+</script>
+
+{% endblock %}

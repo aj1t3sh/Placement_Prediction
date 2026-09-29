@@ -18,7 +18,7 @@
     <nav class="sidebar-nav">
         
         <div class="nav-group">
-            <div class="nav-group-title">Core Pipeline</div>
+            <div class="nav-group-title">Core ML Pipeline</div>
             <ul class="nav-list">
                 
                 <!-- 1. Dashboard -->
@@ -34,7 +34,7 @@
                     </a>
                 </li>
 
-                <!-- 2. Data Loading -->
+                <!-- 2. Data Loading (CO1) -->
                 <li class="nav-item">
                     <a href="{{ url_for('data_loading') }}" 
                        class="{% if active == 'data-loading' or active == 'data_loading' %}active{% endif %}">
@@ -47,7 +47,7 @@
                     </a>
                 </li>
 
-                <!-- 3. EDA (Exploratory Data Analysis) -->
+                <!-- 3. EDA (CO1) -->
                 <li class="nav-item">
                     <a href="{{ url_for('eda') }}" 
                        class="{% if active == 'eda' %}active{% endif %}">
@@ -60,60 +60,84 @@
                     </a>
                 </li>
 
-                <!-- 4. Preprocessing (Future Module) -->
+                <!-- 4. Preprocessing & Leakage Safeguards (CO1/CO2) -->
                 <li class="nav-item">
-                    <div class="nav-link-disabled">
+                    <a href="{{ url_for('preprocessing_view') }}" 
+                       class="{% if active == 'preprocessing' %}active{% endif %}">
                         <div class="nav-item-content">
                             <span class="nav-item-icon">
                                 <i class="fas fa-sliders-h"></i>
                             </span>
-                            <span>Preprocessing</span>
+                            <span>Preprocessing & Leakage</span>
                         </div>
-                        <span class="badge-soon">Soon</span>
-                    </div>
+                    </a>
                 </li>
 
-                <!-- 5. Model Training (Future Module) -->
+                <!-- 5. Logistic Regression & Regularization (CO2) -->
                 <li class="nav-item">
-                    <div class="nav-link-disabled">
-                        <div class="nav-item-content">
-                            <span class="nav-item-icon">
-                                <i class="fas fa-brain"></i>
-                            </span>
-                            <span>Model Training</span>
-                        </div>
-                        <span class="badge-soon">Soon</span>
-                    </div>
-                </li>
-
-                <!-- 6. Prediction (Future Module) -->
-                <li class="nav-item">
-                    <div class="nav-link-disabled">
+                    <a href="{{ url_for('logistic_regression_view') }}" 
+                       class="{% if active == 'logistic_regression' %}active{% endif %}">
                         <div class="nav-item-content">
                             <span class="nav-item-icon">
                                 <i class="fas fa-chart-line"></i>
                             </span>
-                            <span>Prediction</span>
+                            <span>Logistic & Regularization</span>
                         </div>
-                        <span class="badge-soon">Soon</span>
-                    </div>
+                    </a>
+                </li>
+
+                <!-- 6. Decision Tree (CO3) -->
+                <li class="nav-item">
+                    <a href="{{ url_for('decision_tree_view') }}" 
+                       class="{% if active == 'decision_tree' %}active{% endif %}">
+                        <div class="nav-item-content">
+                            <span class="nav-item-icon">
+                                <i class="fas fa-sitemap"></i>
+                            </span>
+                            <span>Decision Tree</span>
+                        </div>
+                    </a>
+                </li>
+
+                <!-- 7. Random Forest (CO3) -->
+                <li class="nav-item">
+                    <a href="{{ url_for('random_forest_view') }}" 
+                       class="{% if active == 'random_forest' %}active{% endif %}">
+                        <div class="nav-item-content">
+                            <span class="nav-item-icon">
+                                <i class="fas fa-tree"></i>
+                            </span>
+                            <span>Random Forest (OOB)</span>
+                        </div>
+                        <span class="badge-phase">Final</span>
+                    </a>
+                </li>
+
+                <!-- 8. Master Model Evaluation & Leaderboard -->
+                <li class="nav-item">
+                    <a href="{{ url_for('evaluation_view') }}" 
+                       class="{% if active == 'evaluation' %}active{% endif %}">
+                        <div class="nav-item-content">
+                            <span class="nav-item-icon">
+                                <i class="fas fa-award"></i>
+                            </span>
+                            <span>Model Evaluation</span>
+                        </div>
+                    </a>
                 </li>
 
             </ul>
         </div>
 
         <div class="nav-group">
-            <div class="nav-group-title">Documentation & System</div>
+            <div class="nav-group-title">Scope & Compliance</div>
             <ul class="nav-list">
                 <li class="nav-item">
-                    <div class="nav-link-disabled">
-                        <div class="nav-item-content">
-                            <span class="nav-item-icon">
-                                <i class="fas fa-book"></i>
-                            </span>
-                            <span>Dataset Docs</span>
-                        </div>
-                        <span class="badge-soon">Docs</span>
+                    <div style="padding: 0.75rem 1rem; background: rgba(99, 102, 241, 0.08); border-radius: var(--radius-sm); font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
+                        <strong style="color: var(--primary-600); display: block; margin-bottom: 0.25rem;">
+                            <i class="fas fa-circle-check"></i> Project Scope Active
+                        </strong>
+                        CO1 (Data/EDA) • CO2 (Regression/Regularization) • CO3 (DT/RF)
                     </div>
                 </li>
             </ul>
@@ -128,7 +152,7 @@
         </div>
         <div class="user-info">
             <span class="user-name">ML Admin</span>
-            <span class="user-status">Pipeline Active</span>
+            <span class="user-status">Random Forest Active</span>
         </div>
     </div>
 

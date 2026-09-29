@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}Preprocessing & Missing-Value Analytics | Placement Prediction{% endblock %}
+
+{% block page_title %}
+    <i class="fas fa-sliders-h" style="color: var(--primary-500);"></i>
+    <span>Preprocessing & Missing-Value Analytics</span>
+{% endblock %}
+
+{% block page_badge %}
+    <span class="header-badge">CO1 / CO2 • Missing-Value & Leakage Suite</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Include Plotly for interactive charts -->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<!-- Data Leakage Safeguards Card -->
+<div class="card" style="border-color: rgba(225, 29, 72, 0.35); margin-bottom: 2rem;">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-shield-virus card-icon" style="color: var(--accent-rose);"></i>
+            <h3>Data Leakage Audit & Excluded Columns</h3>
+        </div>
+        <span class="header-badge" style="background: #fff1f2; color: #e11d48; border-color: #fecdd3;">4 Columns Excluded</span>
+    </div>
+    <div class="card-body">
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+            Data leakage occurs when information from outside the training dataset or post-outcome features are inadvertently supplied to the model during training. In our pipeline, we strictly exclude 4 columns:
+        </p>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Excluded Column</th>
+                        <th>Type / Original Role</th>
+                        <th>Leakage Risk Category</th>
+                        <th>Technical Justification for Exclusion</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong style="color: var(--accent-rose); font-family: 'JetBrains Mono', monospace;">Salary Package</strong></td>
+                        <td>Numerical (Target outcome)</td>
+                        <td><span class="badge-leakage">Direct Target Leakage</span></td>
+                        <td>
+                            In the dataset, unplaced students have a salary of 0.0, while placed students have positive salary packages (mean: 14.47 LPA). Using this variable allows a model to trivially deduce placement with 100% artificial accuracy.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong style="color: var(--accent-rose); font-family: 'JetBrains Mono', monospace;">StudentID</strong></td>
+                        <td>Numerical (Identifier)</td>
+                        <td><span class="badge-leakage">Identifier Overfitting</span></td>
+                        <td>
+                            Arbitrary auto-incrementing integer key. Memorizing ID patterns creates spurious memorization without learning real student academic capabilities.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong style="color: var(--accent-amber); font-family: 'JetBrains Mono', monospace;">CGPA_Tier</strong></td>
+                        <td>Categorical (Discretized)</td>
+                        <td><span class="badge-leakage">Redundant Collinearity</span></td>
+                        <td>
+                            Directly binned from the continuous <code>CGPA</code> variable ('Low', 'Mid', 'High'). Retaining both introduces collinear feature inflation; continuous <code>CGPA</code> preserves maximum granular variance.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong style="color: var(--accent-amber); font-family: 'JetBrains Mono', monospace;">IsAnomaly</strong></td>
+                        <td>Binary Flag</td>
+                        <td><span class="badge-leakage">Post-Hoc Synthetic Leakage</span></td>
+                        <td>
+                            Synthetic metadata generated during artifact creation, not available in production student evaluation scenarios.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MISSING VALUE AUDIT & STRATEGY BENCHMARK SECTION          -->
+<!-- ========================================================= -->
+
+<!-- Missing Values Stat Summary Cards -->
+<div class="stats-grid">
+    <div class="stat-card theme-amber">
+        <div class="stat-info">
+            <span class="stat-label">Rows with Missing Values</span>
+            <span class="stat-value">{{ missing_res.missing_analysis.rows_with_at_least_one_missing_pct }}%</span>
+            <span class="stat-subtext">{{ "{:,}".format(missing_res.missing_analysis.rows_with_at_least_one_missing) }} of {{ "{:,}".format(missing_res.missing_analysis.total_rows) }} Training Rows</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-triangle-exclamation"></i>
+        </div>
+    </div>
+
+    <div class="stat-card theme-purple">
+        <div class="stat-info">
+            <span class="stat-label">Columns with Missing Data</span>
+            <span class="stat-value">{{ missing_res.missing_analysis.missing_numerical_columns|length }}</span>
+            <span class="stat-subtext">All 5 are Numerical Exam/Skill Scores</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-list-check"></i>
+        </div>
+    </div>
+
+    <div class="stat-card theme-emerald">
+        <div class="stat-info">
+            <span class="stat-label">Evaluated Strategies</span>
+            <span class="stat-value">5 Strategies</span>
+            <span class="stat-subtext">Drop • Mean • Median • KNN • Iterative</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-scale-balanced"></i>
+        </div>
+    </div>
+
+    <div class="stat-card theme-indigo">
+        <div class="stat-info">
+            <span class="stat-label">Selected Best Strategy</span>
+            <span class="stat-value">{{ missing_res.selected_strategy_name }}</span>
+            <span class="stat-subtext">Zero Nulls Remaining (Assertion Passed)</span>
+        </div>
+        <div class="stat-icon-wrapper">
+            <i class="fas fa-circle-check"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Imputation Strategy Benchmark Table -->
+<div class="card" style="margin-bottom: 2rem; border-color: rgba(99, 102, 241, 0.35);">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-table-list card-icon"></i>
+            <h3>Missing-Value Imputation Strategies Benchmark (Controlled Decision Tree max_depth=6)</h3>
+        </div>
+        <span class="header-badge" style="background: #ecfdf5; color: #059669;">Selected: {{ missing_res.selected_strategy_name }}</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Strategy</th>
+                        <th>Training Rows Retained</th>
+                        <th>Data Retention %</th>
+                        <th>Validation Accuracy</th>
+                        <th>Held-Out Test Accuracy</th>
+                        <th>F1-Score</th>
+                        <th>ROC-AUC</th>
+                        <th>Selection Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in missing_res.comparison_table %}
+                    <tr {% if row.strategy_key == missing_res.selected_strategy %}style="background: rgba(99, 102, 241, 0.05);"{% endif %}>
+                        <td><strong>{{ row.strategy }}</strong></td>
+                        <td>{{ "{:,}".format(row.train_rows) }}</td>
+                        <td>
+                            {% if row.retained_train_pct < 100 %}
+                                <span class="badge-leakage">{{ row.retained_train_pct }}% (Lost 34% data!)</span>
+                            {% else %}
+                                <span class="badge-clean">100.0% (Zero Data Loss)</span>
+                            {% endif %}
+                        </td>
+                        <td><strong style="color: var(--primary-600);">{{ (row.val_accuracy * 100)|round(2) }}%</strong></td>
+                        <td><strong style="color: var(--accent-emerald);">{{ (row.test_accuracy * 100)|round(2) }}%</strong></td>
+                        <td>{{ row.f1_score }}</td>
+                        <td>{{ row.roc_auc }}</td>
+                        <td>
+                            {% if row.strategy_key == missing_res.selected_strategy %}
+                                <span class="metric-pill metric-pill-emerald"><i class="fas fa-crown"></i> Chosen Strategy</span>
+                            {% else %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">Evaluated</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Imputation Strategy vs Model Accuracy Plot & Missing Values Breakdown Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    
+    <!-- Strategy Comparison Chart -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-chart-bar card-icon"></i>
+                <h3>Imputation Strategy vs Model Accuracy & Data Retention</h3>
+            </div>
+            <span class="header-badge">Comparative Analysis</span>
+        </div>
+        <div class="card-body">
+            <div id="imputationPlotDiv" style="height: 350px;"></div>
+        </div>
+    </div>
+
+    <!-- Missing Value Feature Audit Table -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-title">
+                <i class="fas fa-triangle-exclamation card-icon" style="color: var(--accent-amber);"></i>
+                <h3>Columns Containing Missing Values (Train Partition)</h3>
+            </div>
+            <span class="header-badge">{{ missing_res.missing_analysis.missing_numerical_columns|length }} Columns</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Feature Name</th>
+                            <th>Missing Count</th>
+                            <th>Missing %</th>
+                            <th>Imputation Mechanism</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for col in missing_res.missing_analysis.column_audit %}
+                        {% if col.has_missing %}
+                        <tr>
+                            <td><strong style="color: #0f172a;">{{ col.column }}</strong></td>
+                            <td><span class="missing-warning">{{ "{:,}".format(col.missing_count) }} nulls</span></td>
+                            <td>{{ col.missing_percentage }}%</td>
+                            <td><span class="metric-pill metric-pill-indigo">Numerical Imputer (Train Fit)</span></td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Conceptual Deep-Dive on Imputation Mechanisms -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        <div class="card-header-title">
+            <i class="fas fa-graduation-cap card-icon"></i>
+            <h3>Theoretical Deep-Dive: Why Imputation Strategies Behave Differently</h3>
+        </div>
+        <span class="header-badge">Core Machine Learning Concepts</span>
+    </div>
+    <div class="card-body" style="font-size: 0.88rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 1rem;">
+        
+        <div style="padding: 0.85rem 1.25rem; background: var(--bg-surface-elevated); border-radius: var(--radius-sm); border-left: 4px solid var(--accent-rose);">
+            <strong style="color: var(--text-primary); display: block; margin-bottom: 0.25rem;">1. Why Dropping Rows (Listwise Deletion) is Suboptimal:</strong>
+            Because 34% of students have at least one missing test score (e.g. absent from mock interview or workshop), dropping rows discards <strong>10,198 complete training records</strong>. This drastically reduces statistical power and risks introducing survivorship bias.
+        </div>
+
+        <div style="padding: 0.85rem 1.25rem; background: var(--bg-surface-elevated); border-radius: var(--radius-sm); border-left: 4px solid var(--primary-500);">
+            <strong style="color: var(--text-primary); display: block; margin-bottom: 0.25rem;">2. Mean vs Median Imputation:</strong>
+            <code>SimpleImputer(strategy='mean')</code> replaces missing values with the arithmetic average $\mu$, which is sensitive to heavy skewness and extreme score outliers. <code>SimpleImputer(strategy='median')</code> computes the 50th percentile, providing a robust central tendency resistant to extreme scores.
+        </div>
+
+        <div style="padding: 0.85rem 1.25rem; background: var(--bg-surface-elevated); border-radius: var(--radius-sm); border-left: 4px solid var(--accent-emerald);">
+            <strong style="color: var(--text-primary); display: block; margin-bottom: 0.25rem;">3. K-Nearest Neighbors (KNN) Imputation:</strong>
+            <code>KNNImputer(n_neighbors=5)</code> uses Euclidean distance across all observed features to identify a student's 5 closest peers and imputes the weighted average of their missing score, preserving local feature correlations.
+        </div>
+
+        <div style="padding: 0.85rem 1.25rem; background: var(--bg-surface-elevated); border-radius: var(--radius-sm); border-left: 4px solid var(--accent-purple);">
+            <strong style="color: var(--text-primary); display: block; margin-bottom: 0.25rem;">4. Iterative (Chained Equations / MICE) Imputation:</strong>
+            <code>IterativeImputer</code> models each feature with missing values as a function of all other features via round-robin Bayesian ridge regression, estimating multivariate conditional distributions.
+        </div>
+
+        <div style="padding: 0.85rem 1.25rem; background: rgba(99, 102, 241, 0.08); border-radius: var(--radius-sm); border: 1px solid rgba(99, 102, 241, 0.25);">
+            <strong style="color: var(--primary-700); display: block; margin-bottom: 0.25rem;"><i class="fas fa-lock"></i> Strict Fit-on-Train Leakage Safeguard:</strong>
+            All imputers (Mean, Median, KNN, Iterative, and Categorical Most-Frequent) are <strong>fitted exclusively on the training partition (X_train)</strong>. The validation and test partitions are transformed using parameters learned strictly from training data, ensuring zero test data leakage.
+        </div>
+
+    </div>
+</div>
+
+<script>
+// Imputation Comparison Chart
+const compData = {{ missing_res.comparison_table|tojson }};
+Plotly.newPlot('imputationPlotDiv', [{
+    x: compData.map(d => d.strategy),
+    y: compData.map(d => (d.val_accuracy * 100)),
+    type: 'bar',
+    name: 'Val Accuracy (%)',
+    marker: {
+        color: ['#6366f1', '#4f46e5', '#059669', '#0891b2', '#7c3aed']
+    },
+    text: compData.map(d => `${(d.val_accuracy * 100).toFixed(2)}%`),
+    textposition: 'auto'
+}], {
+    margin: { t: 30, r: 20, l: 50, b: 45 },
+    xaxis: { title: 'Imputation Strategy' },
+    yaxis: { title: 'Validation Accuracy (%)', range: [88, 93] },
+    legend: { x: 0.6, y: 0.15 }
+}, { responsive: true, displayModeBar: false });
+</script>
+
+{% endblock %}
